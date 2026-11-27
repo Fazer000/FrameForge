@@ -70,7 +70,17 @@ public static class WorkflowSmoke
         {
             var (width, height) = profile.Noise == 1 ? (640, 360) : (480, 270);
             var request = new ProcessingRequest(richSource, directory, engine, ffmpeg, probe, profile, width, height, 0, 0, FullVideo: true, KeepTemporaryFiles: false, EncodingCrf: 22);
-            var result = await processor.ProcessAsync(request, Console.WriteLine, _ => { }, CancellationToken.None);
+            double progress = 0;
+            var result = await processor.ProcessAsync(request, line =>
+            {
+                if (line.StartsWith("Сборка MKV", StringComparison.Ordinal) && progress != 95)
+                    throw new InvalidOperationException("К началу сборки MKV прогресс должен быть 95%.");
+                if (line.StartsWith("Проверка: полное декодирование", StringComparison.Ordinal) && progress != 98)
+                    throw new InvalidOperationException("Перед проверкой файла прогресс должен быть 98%.");
+                Console.WriteLine(line);
+            }, value => progress = value, CancellationToken.None);
+            if (progress != 100)
+                throw new InvalidOperationException("Успешное задание должно достичь 100%.");
             using var report = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(result, "report.json")));
             var outcome = report.RootElement;
             if (outcome.GetProperty("Status").GetString() != "Completed")

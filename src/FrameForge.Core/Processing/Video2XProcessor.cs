@@ -10,6 +10,8 @@ namespace FrameForge;
 /// <summary>Обрабатывает видео через Video2X и FFmpeg.</summary>
 public sealed class Video2XProcessor : IVideoProcessor
 {
+    private const double ModelCompletePercent = 95;
+
     /// <summary>Формирует аргументы запуска Video2X.</summary>
     public static string[] BuildArguments(ProcessingProfile profile, int scale, string input, string output, bool lossless = false, int crf = 16)
     {
@@ -90,7 +92,7 @@ public sealed class Video2XProcessor : IVideoProcessor
                     log(FormatProgressLog(line));
                     var match = Regex.Match(line, @"(\d+(?:\.\d+)?)\s*%");
                     if (match.Success && double.TryParse(match.Groups[1].Value, CultureInfo.InvariantCulture, out var p))
-                        progress(Math.Clamp(p, 0, 100) * 0.85);
+                        progress(Math.Clamp(p, 0, 100) * ModelCompletePercent / 100);
                 }, token);
             }
             catch (ExternalProcessException ex) when (ex.ExitCode == unchecked((int)0xC0000005) &&
@@ -99,6 +101,7 @@ public sealed class Video2XProcessor : IVideoProcessor
                 video2XExitCode = $"0x{unchecked((uint)ex.ExitCode):X8}";
                 log($"Диагностика Video2X: код {video2XExitCode} после записи видео. Проверяем итоговый файл.");
             }
+            progress(ModelCompletePercent);
             if (plan.NeedsResize)
                 log($"Приведение к {plan.Width}×{plan.Height}, Lanczos. Промежуточный файл без потерь.");
 
@@ -130,7 +133,7 @@ public sealed class Video2XProcessor : IVideoProcessor
             if (!expectedStreams.GroupBy(stream => stream.Type).OrderBy(group => group.Key).SelectMany(group => group)
                 .SequenceEqual(preserved.GroupBy(stream => stream.Type).OrderBy(group => group.Key).SelectMany(group => group)))
                 throw new InvalidDataException("Результат не сохранил все исходные дорожки или их оформление.");
-            progress(95);
+            progress(98);
             log("Проверка: полное декодирование видео и аудио…");
             await ProcessRunner.RunAsync(r.FFmpeg,
                 ["-nostdin", "-v", "error", "-xerror", "-i", partial, "-map", "0:v:0", "-map", "0:a?", "-f", "null", "-"], log, token);
