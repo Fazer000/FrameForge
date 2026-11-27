@@ -81,7 +81,7 @@
   </Style>
 
   <Style TargetType="ComboBox">
-    <Setter Property="Padding" Value="8"/>
+    <Setter Property="Padding" Value="8,8,28,8"/>
     <Setter Property="Background" Value="{StaticResource SurfaceBrush}"/>
     <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
     <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>

@@ -3,7 +3,14 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <StackPanel>
-    <TextBlock Text="Алгоритм" Margin="0,0,0,6"/><ComboBox x:Name="ProfileBox" DisplayMemberPath="Name"/>
+    <TextBlock Text="Алгоритм" Margin="0,0,0,6"/>
+    <ComboBox x:Name="ProfileBox">
+      <ComboBox.ItemTemplate>
+        <DataTemplate>
+          <TextBlock Text="{Binding Name}" TextWrapping="Wrap"/>
+        </DataTemplate>
+      </ComboBox.ItemTemplate>
+    </ComboBox>
     <TextBlock Text="Качество кодирования H.264" Margin="0,14,0,6"/>
     <ComboBox x:Name="EncodingBox" SelectedValuePath="Tag" ToolTip="CRF определяет качество итогового видео H.264. Меньше CRF — выше качество и обычно больше размер файла."/>
     <TextBlock Text="Разрешение" Margin="0,14,0,6"/><ComboBox x:Name="ResolutionBox" SelectionChanged="ResolutionChanged"><ComboBoxItem Content="1080p · FHD" Tag="1920,1080"/><ComboBoxItem Content="1440p · QHD" Tag="2560,1440"/><ComboBoxItem Content="2160p · 4K" Tag="3840,2160"/><ComboBoxItem Content="Настраиваемое" Tag="custom"/></ComboBox>
