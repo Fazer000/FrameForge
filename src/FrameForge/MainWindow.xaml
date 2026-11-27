@@ -19,7 +19,22 @@
     <WrapPanel Grid.Row="2" Margin="0,10,0,10"><Button x:Name="EditJobButton" Content="Изменить…" Click="EditJob" IsEnabled="{Binding CanEditSettings, FallbackValue=False}"/><Button Content="Повторить" Click="Retry"/><Button Content="Убрать" Click="Remove" ToolTip="Убирает задания из очереди. Файлы остаются на диске."/><Button Content="Результат" Click="OpenResults"/></WrapPanel>
     <TextBox Grid.Row="3" x:Name="LogBox" IsReadOnly="True" FontFamily="Consolas" FontSize="12" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Margin="0,12,0,12"/>
     <StackPanel Grid.Row="4"><TextBlock x:Name="StatusText" Text="Готов к работе" Margin="0,0,0,8"/>
-     <TextBlock x:Name="QueueMetricsText" Text="Выполнено: 0 %   ·   Прошло: 00:00:00   ·   Осталось: —" Foreground="{StaticResource MutedTextBrush}" TextWrapping="Wrap" Margin="0,0,0,8"/>
+     <Grid Margin="0,0,0,8" TextElement.Foreground="{StaticResource MutedTextBrush}">
+      <Grid.ColumnDefinitions>
+       <ColumnDefinition Width="Auto"/>
+       <ColumnDefinition Width="Auto"/>
+       <ColumnDefinition Width="Auto"/>
+       <ColumnDefinition Width="Auto"/>
+       <ColumnDefinition Width="*"/>
+      </Grid.ColumnDefinitions>
+      <TextBlock Text="Выполнено: 100 %" Typography.NumeralAlignment="Tabular" Visibility="Hidden"/>
+      <TextBlock Typography.NumeralAlignment="Tabular"><Run Text="Выполнено: "/><Run x:Name="QueuePercentText" Text="0 %"/></TextBlock>
+      <Border Grid.Column="1" Width="14"/>
+      <TextBlock Grid.Column="2" Text="Прошло: 999:59:59" Typography.NumeralAlignment="Tabular" Visibility="Hidden"/>
+      <TextBlock Grid.Column="2" Typography.NumeralAlignment="Tabular"><Run Text="Прошло: "/><Run x:Name="QueueElapsedText" Text="00:00:00"/></TextBlock>
+      <Border Grid.Column="3" Width="14"/>
+      <TextBlock Grid.Column="4" Typography.NumeralAlignment="Tabular"><Run Text="Осталось: "/><Run x:Name="QueueRemainingText" Text="—"/></TextBlock>
+     </Grid>
      <ProgressBar x:Name="Progress" Height="5" Minimum="0" Maximum="100" Margin="0,0,0,12"/><StackPanel Orientation="Horizontal"><Button x:Name="RunButton" Style="{StaticResource PrimaryButtonStyle}" Content="Запустить очередь" Click="Run"/><Button x:Name="CancelButton" Content="Остановить очередь" IsEnabled="False" Click="Cancel"/></StackPanel></StackPanel>
    </Grid>
   </Grid>

@@ -237,8 +237,11 @@ public partial class MainWindow : Window
     {
         var metrics = QueueRunProgress.Calculate(started, Jobs, elapsed);
         Progress.Value = metrics.Percent;
-        var remaining = estimate && metrics.Remaining is { } time ? QueueRunProgress.FormatDuration(time) : "—";
-        QueueMetricsText.Text = $"Выполнено: {metrics.Percent:0.##} %   ·   Прошло: {QueueRunProgress.FormatDuration(elapsed)}   ·   Осталось: {remaining}";
+        QueuePercentText.Text = $"{Math.Floor(metrics.Percent):0} %";
+        QueueElapsedText.Text = QueueRunProgress.FormatDuration(elapsed);
+        QueueRemainingText.Text = estimate && metrics.Remaining is { } time
+            ? QueueRunProgress.FormatDuration(time)
+            : "—";
     }
 
     /// <summary>Открывает параметры выбранного задания.</summary>
