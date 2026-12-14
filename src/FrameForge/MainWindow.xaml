@@ -11,8 +11,8 @@
     <StackPanel x:Name="SettingsPanel" Margin="0,0,3,0">
     <TextBlock Text="Параметры новых заданий" FontSize="18" Margin="0,0,0,14"/>
     <local:ProcessingSettingsPanel x:Name="NewJobSettings"/>
-    <TextBlock Text="Папка результатов обработки" Margin="0,0,0,6"/><TextBox x:Name="OutputPath" IsReadOnly="True"/><Button Content="Выбрать папку…" Click="ChooseOutput" Margin="0,6,0,14"/>
-    <Expander Header="Библиотека AnimeLib" Style="{StaticResource SectionExpanderStyle}"><StackPanel Margin="0,8,0,0"><TextBox x:Name="LibraryPath"/><Button Content="Выбрать библиотеку…" Click="ChooseLibrary" Margin="0,6,0,6"/><TextBlock Text="После проверки улучшенный файл заменяет серию; временный оригинал удаляется. Закройте AnimeLib перед заменой." Foreground="{StaticResource MutedTextBrush}" TextWrapping="Wrap"/></StackPanel></Expander>
+    <TextBlock Text="Папка результатов обработки" Margin="0,0,0,6"/><TextBox x:Name="OutputPath" Style="{StaticResource SettingsTextBoxStyle}" IsReadOnly="True"/><Button Content="Выбрать папку…" Click="ChooseOutput" Margin="0,6,0,14"/>
+    <Expander Header="Библиотека AnimeLib" Style="{StaticResource SectionExpanderStyle}"><StackPanel Margin="0,8,0,0"><TextBox x:Name="LibraryPath" Style="{StaticResource SettingsTextBoxStyle}"/><Button Content="Выбрать библиотеку…" Click="ChooseLibrary" Margin="0,6,0,6"/><TextBlock Text="После проверки улучшенный файл заменяет серию; временный оригинал удаляется. Закройте AnimeLib перед заменой." Foreground="{StaticResource MutedTextBrush}" TextWrapping="Wrap"/></StackPanel></Expander>
    </StackPanel></ScrollViewer>
    <Grid Grid.Column="2"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="170"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
     <WrapPanel Margin="0,0,0,12"><Button Content="Добавить видео…" Click="AddFiles"/><Button Content="Из AnimeLib…" Click="AddLibrary"/></WrapPanel>
