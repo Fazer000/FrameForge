@@ -1,0 +1,48 @@
+<!-- Диалог карточки релиза и установки обновления. -->
+<Window x:Class="FrameForge.UpdateWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Обновление Frame Forge" Icon="/Assets/FrameForge.ico" Width="480" SizeToContent="Height"
+        ResizeMode="NoResize" ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
+        Background="{StaticResource WindowBrush}" FontFamily="Segoe UI" FontSize="14"
+        Closing="OnClosing">
+  <StackPanel Margin="24" TextElement.Foreground="{StaticResource TextBrush}">
+    <TextBlock Text="Доступна новая версия приложения" FontSize="18" FontWeight="SemiBold"/>
+    <TextBlock x:Name="VersionsText" Foreground="{StaticResource MutedTextBrush}" FontSize="13" Margin="0,4,0,14"/>
+
+    <TextBlock Text="Что нового" Foreground="{StaticResource MutedTextBrush}" FontSize="13" Margin="0,0,0,6"/>
+    <TextBox x:Name="ReleaseNotesBox" IsReadOnly="True" TextWrapping="Wrap" MaxHeight="180" MinHeight="88"
+             VerticalScrollBarVisibility="Auto" FontSize="13" Margin="0,0,0,14"/>
+
+    <StackPanel x:Name="DownloadPanel" Visibility="Collapsed" Margin="0,0,0,14">
+      <Grid Margin="0,0,0,6">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+        <TextBlock x:Name="DownloadStatusText" Text="Загрузка FrameForge-Setup.exe…" Foreground="{StaticResource MutedTextBrush}" FontSize="12"/>
+        <TextBlock x:Name="DownloadPercentText" Grid.Column="1" Foreground="{StaticResource AccentBrush}" FontSize="12" Typography.NumeralAlignment="Tabular"/>
+      </Grid>
+      <ProgressBar x:Name="DownloadProgressBar" Height="5" Minimum="0" Maximum="100"/>
+      <TextBlock Text="После загрузки запустится установщик, а приложение закроется."
+                 Foreground="{StaticResource MutedTextBrush}" FontSize="12" Margin="0,6,0,0" TextWrapping="Wrap"/>
+    </StackPanel>
+
+    <TextBlock x:Name="HintText" Foreground="{StaticResource MutedTextBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,16"
+               Text="Кнопка «Обновить» скачает и запустит установщик. Для распакованной версии перейдите на страницу релиза."/>
+
+    <Grid>
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto"/>
+        <ColumnDefinition Width="*"/>
+        <ColumnDefinition Width="Auto"/>
+      </Grid.ColumnDefinitions>
+      <Button Content="Открыть релиз ↗" Click="OpenRelease" Margin="0"/>
+      <StackPanel Grid.Column="2" Orientation="Horizontal">
+        <Button x:Name="CloseButton" Content="Позже" Click="CloseOrCancel"/>
+        <Button x:Name="InstallButton" Content="Обновить" Click="InstallUpdate" Margin="0"
+                Style="{StaticResource PrimaryButtonStyle}"/>
+      </StackPanel>
+    </Grid>
+  </StackPanel>
+</Window>

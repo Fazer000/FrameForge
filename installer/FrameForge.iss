@@ -34,3 +34,6 @@ Source: "..\artifacts\publish\win-x64\*"; DestDir: "{app}"; Excludes: "*.pdb"; F
 [Icons]
 Name: "{userprograms}\Frame Forge"; Filename: "{app}\FrameForge.exe"; WorkingDir: "{app}"
 Name: "{userdesktop}\Frame Forge"; Filename: "{app}\FrameForge.exe"; WorkingDir: "{app}"; Tasks: desktopicon
+
+[Run]
+Filename: "{app}\FrameForge.exe"; Description: "{cm:LaunchProgram,Frame Forge}"; Flags: nowait postinstall

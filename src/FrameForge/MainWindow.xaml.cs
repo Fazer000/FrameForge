@@ -3,10 +3,12 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
+using System.Net.Http;
 using System.Reflection;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using Microsoft.Win32;
 namespace FrameForge;
@@ -18,6 +20,15 @@ public partial class MainWindow : Window
     private CancellationTokenSource? cancellation;
     private bool ready, closeAfterStop;
 
+    private static readonly HttpClient updateHttpClient = new() { Timeout = Timeout.InfiniteTimeSpan };
+    private readonly GitHubUpdateService updateService = new(updateHttpClient);
+    private readonly DispatcherTimer updateCooldownTimer = new();
+    private CancellationTokenSource? updateCheckCancellation;
+    private ReleaseInfo? availableRelease;
+    private Version currentAppVersion = new(0, 0, 0, 0);
+    private DateTimeOffset? lastUpdateCheckUtc;
+    private bool checkingUpdates;
+
     private readonly WorkspaceStore store;
     private readonly string toolsDirectory = Path.Combine(FindRoot(), "tools");
     private WorkspaceState state;
@@ -28,12 +39,15 @@ public partial class MainWindow : Window
         InitializeComponent();
         var version = typeof(MainWindow).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
         VersionText.Text = version?.Split('+', 2)[0] ?? "";
+        currentAppVersion = UpdateVersion.ParseOrZero(VersionText.Text);
+        updateCooldownTimer.Tick += (_, _) => OnUpdateCooldownElapsed();
         store = new(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FrameForge"));
         try { state = store.Load(); }
         catch (Exception ex) { MessageBox.Show(ex.Message); state = new(); Application.Current.Shutdown(); return; }
         foreach (var job in state.Jobs) Jobs.Add(job);
         DataContext = this;
         var settings = state.Settings;
+        lastUpdateCheckUtc = settings.LastUpdateCheckUtc;
         OutputPath.Text = settings.OutputPath;
         LibraryPath.Text = settings.LibraryPath;
         if (string.IsNullOrEmpty(LibraryPath.Text)) try
@@ -73,7 +87,8 @@ public partial class MainWindow : Window
             Height = int.TryParse(NewJobSettings.HeightText, out var h) ? h : 1080,
             FullVideo = NewJobSettings.FullVideo,
             EncodingCrf = NewJobSettings.EncodingCrf,
-            KeepTemporary = NewJobSettings.KeepTemporaryFiles
+            KeepTemporary = NewJobSettings.KeepTemporaryFiles,
+            LastUpdateCheckUtc = lastUpdateCheckUtc
         };
         state.Jobs = Jobs.ToList(); store.Save(state);
     }
@@ -337,12 +352,167 @@ public partial class MainWindow : Window
     private void Log(string line) => Dispatcher.InvokeAsync(() => { if (LogBox.Text.Length > 100_000) LogBox.Text = LogBox.Text[^50_000..]; LogBox.AppendText(line + Environment.NewLine); LogBox.ScrollToEnd(); });
     /// <summary>Открывает папку результатов.</summary>
     private void OpenResults(object s, RoutedEventArgs e) { try { var path = JobsGrid.SelectedItem is QueueJob { ResultPath.Length: > 0 } job ? job.ResultPath : OutputPath.Text; Directory.CreateDirectory(path); Process.Start(new ProcessStartInfo("explorer.exe") { ArgumentList = { path }, UseShellExecute = true }); } catch (Exception ex) { MessageBox.Show(ex.Message); } }
+    /// <summary>Запускает фоновую проверку обновлений после открытия окна.</summary>
+    private async void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        if (!ready) return;
+        await CheckForUpdatesAsync(isManual: false);
+    }
+
+    /// <summary>Выполняет ручную проверку обновлений по кнопке.</summary>
+    private async void CheckUpdates(object sender, RoutedEventArgs e) =>
+        await CheckForUpdatesAsync(isManual: true);
+
+    /// <summary>Проверяет наличие нового релиза на GitHub и обновляет индикатор у версии.</summary>
+    private async Task CheckForUpdatesAsync(bool isManual)
+    {
+        if (checkingUpdates) return;
+        checkingUpdates = true;
+        updateCooldownTimer.Stop();
+        updateCheckCancellation?.Cancel();
+        updateCheckCancellation?.Dispose();
+        updateCheckCancellation = new CancellationTokenSource();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(updateCheckCancellation.Token, timeout.Token);
+
+        ShowUpdateChecking();
+
+        try
+        {
+            var result = await updateService.CheckForUpdateAsync(VersionText.Text, linked.Token);
+            if (result.IsUpdateAvailable && result.Release != null)
+            {
+                availableRelease = result.Release;
+                ShowUpdateAvailable(result.Release);
+                return;
+            }
+
+            availableRelease = null;
+            lastUpdateCheckUtc = DateTimeOffset.UtcNow;
+            try { Save(); } catch (IOException) { }
+            ShowUpToDate();
+            ArmUpdateCooldownTimer();
+        }
+        catch (OperationCanceledException) when (updateCheckCancellation.IsCancellationRequested)
+        {
+            ShowCheckUpdateButton(hasError: false);
+        }
+        catch (Exception ex)
+        {
+            ShowCheckUpdateButton(hasError: isManual);
+            if (isManual)
+                Log("Не удалось проверить обновления: " + ex.Message);
+        }
+        finally
+        {
+            StopUpdateSpin();
+            checkingUpdates = false;
+        }
+    }
+
+    /// <summary>Открывает карточку релиза и запускает установщик после загрузки.</summary>
+    private void OpenUpdateDialog(object sender, RoutedEventArgs e)
+    {
+        if (availableRelease == null) return;
+
+        var dialog = new UpdateWindow(updateService, availableRelease, currentAppVersion, () => cancellation != null)
+        {
+            Owner = this
+        };
+        if (dialog.ShowDialog() != true || string.IsNullOrWhiteSpace(dialog.DownloadedInstallerPath))
+            return;
+
+        if (cancellation != null)
+        {
+            MessageBox.Show(this, "Дождитесь завершения или остановите очередь обработки перед установкой обновления.", "Обновление Frame Forge");
+            return;
+        }
+
+        try
+        {
+            Save();
+            Process.Start(GitHubUpdateService.CreateInstallerStartInfo(dialog.DownloadedInstallerPath));
+            Application.Current.Shutdown();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, "Не удалось запустить установщик: " + ex.Message, "Обновление Frame Forge");
+        }
+    }
+
+    private void ShowUpdateChecking()
+    {
+        CheckUpdateButton.Visibility = Visibility.Visible;
+        CheckUpdateButton.IsEnabled = false;
+        UpToDateIcon.Visibility = Visibility.Collapsed;
+        UpdateAvailableButton.Visibility = Visibility.Collapsed;
+        UpdateErrorIcon.Visibility = Visibility.Collapsed;
+        CheckUpdateSpin.BeginAnimation(System.Windows.Media.RotateTransform.AngleProperty,
+            new DoubleAnimation(0, 360, TimeSpan.FromMilliseconds(900)) { RepeatBehavior = RepeatBehavior.Forever });
+    }
+
+    private void StopUpdateSpin()
+    {
+        CheckUpdateSpin.BeginAnimation(System.Windows.Media.RotateTransform.AngleProperty, null);
+        CheckUpdateSpin.Angle = 0;
+        CheckUpdateButton.IsEnabled = true;
+    }
+
+    private void ShowUpdateAvailable(ReleaseInfo release)
+    {
+        CheckUpdateButton.Visibility = Visibility.Collapsed;
+        UpToDateIcon.Visibility = Visibility.Collapsed;
+        UpdateErrorIcon.Visibility = Visibility.Collapsed;
+        UpdateVersionText.Text = UpdateVersion.Format(release.Version);
+        UpdateAvailableButton.Visibility = Visibility.Visible;
+    }
+
+    private void ShowUpToDate()
+    {
+        CheckUpdateButton.Visibility = Visibility.Collapsed;
+        UpdateAvailableButton.Visibility = Visibility.Collapsed;
+        UpdateErrorIcon.Visibility = Visibility.Collapsed;
+        UpToDateIcon.Visibility = Visibility.Visible;
+    }
+
+    private void ShowCheckUpdateButton(bool hasError)
+    {
+        UpToDateIcon.Visibility = Visibility.Collapsed;
+        UpdateAvailableButton.Visibility = Visibility.Collapsed;
+        CheckUpdateButton.Visibility = Visibility.Visible;
+        UpdateErrorIcon.Visibility = hasError ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void ArmUpdateCooldownTimer()
+    {
+        updateCooldownTimer.Stop();
+        var remaining = UpdateVersion.RemainingCooldown(lastUpdateCheckUtc, DateTimeOffset.UtcNow);
+        if (remaining is null)
+        {
+            ShowCheckUpdateButton(hasError: false);
+            return;
+        }
+
+        updateCooldownTimer.Interval = remaining.Value;
+        updateCooldownTimer.Start();
+    }
+
+    private void OnUpdateCooldownElapsed()
+    {
+        updateCooldownTimer.Stop();
+        if (availableRelease == null && !checkingUpdates)
+            ShowCheckUpdateButton(hasError: false);
+    }
+
     /// <summary>Останавливает обработку перед закрытием.</summary>
     private void OnClosing(object? s, CancelEventArgs e)
     {
         if (!ready) return;
         if (LoadingOverlay.Visibility == Visibility.Visible) { e.Cancel = true; return; }
         if (cancellation != null) { e.Cancel = true; closeAfterStop = true; Cancel(this, new()); StatusText.Text = "Останавливаем процесс и сохраняем очередь…"; return; }
-        try { Save(); } catch (Exception ex) { e.Cancel = true; closeAfterStop = false; MessageBox.Show("Не удалось сохранить очередь: " + ex.Message); }
+        try { Save(); } catch (Exception ex) { e.Cancel = true; closeAfterStop = false; MessageBox.Show("Не удалось сохранить очередь: " + ex.Message); return; }
+        updateCooldownTimer.Stop();
+        updateCheckCancellation?.Cancel();
+        updateCheckCancellation?.Dispose();
     }
 }

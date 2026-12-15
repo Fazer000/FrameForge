@@ -15,6 +15,7 @@ public sealed class UserSettings
     public bool FullVideo { get; set; } = true;
     public bool KeepTemporary { get; set; }
     public int EncodingCrf { get; set; } = 22;
+    public DateTimeOffset? LastUpdateCheckUtc { get; set; }
 }
 
 /// <summary>Хранит настройки и очередь для восстановления.</summary>
