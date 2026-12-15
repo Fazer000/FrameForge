@@ -27,6 +27,7 @@ public partial class MainWindow : Window
     private ReleaseInfo? availableRelease;
     private Version currentAppVersion = new(0, 0, 0, 0);
     private DateTimeOffset? lastUpdateCheckUtc;
+    private WindowState lastNonMinimizedState = WindowState.Normal;
     private bool checkingUpdates;
 
     private readonly WorkspaceStore store;
@@ -48,6 +49,13 @@ public partial class MainWindow : Window
         DataContext = this;
         var settings = state.Settings;
         lastUpdateCheckUtc = settings.LastUpdateCheckUtc;
+        WindowPlacementHelper.Apply(this, settings.WindowPlacement);
+        lastNonMinimizedState = settings.WindowPlacement?.IsMaximized == true ? WindowState.Maximized : WindowState.Normal;
+        StateChanged += (_, _) =>
+        {
+            if (WindowState != WindowState.Minimized)
+                lastNonMinimizedState = WindowState;
+        };
         OutputPath.Text = settings.OutputPath;
         LibraryPath.Text = settings.LibraryPath;
         if (string.IsNullOrEmpty(LibraryPath.Text)) try
@@ -88,7 +96,8 @@ public partial class MainWindow : Window
             FullVideo = NewJobSettings.FullVideo,
             EncodingCrf = NewJobSettings.EncodingCrf,
             KeepTemporary = NewJobSettings.KeepTemporaryFiles,
-            LastUpdateCheckUtc = lastUpdateCheckUtc
+            LastUpdateCheckUtc = lastUpdateCheckUtc,
+            WindowPlacement = WindowPlacementHelper.Capture(this, lastNonMinimizedState, state.Settings.WindowPlacement)
         };
         state.Jobs = Jobs.ToList(); store.Save(state);
     }
