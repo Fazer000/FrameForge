@@ -152,11 +152,9 @@ public partial class MainWindow : Window
                 var ffprobe = Discover(savedProbe, toolsDirectory, "ffprobe.exe");
                 return LibraryIntegration.ReadCatalogAsync(directory, ffprobe);
             }));
-            var list = new ListBox { ItemsSource = videos, SelectionMode = SelectionMode.Extended, Margin = new Thickness(12) };
-            var button = new Button { Content = "Добавить выбранные", Margin = new Thickness(12) }; var panel = new DockPanel(); DockPanel.SetDock(button, Dock.Bottom); panel.Children.Add(button); panel.Children.Add(list);
-            var dialog = new Window { Title = "Серии AnimeLib", Owner = this, Icon = Icon, Background = Background, Width = 850, Height = 550, Content = panel, WindowStartupLocation = WindowStartupLocation.CenterOwner };
-            List<LibraryVideo> chosen = []; button.Click += (_, _) => { chosen = list.SelectedItems.Cast<LibraryVideo>().ToList(); if (chosen.Count > 0) dialog.DialogResult = true; };
+            var dialog = new LibraryPickerWindow(videos) { Owner = this };
             if (dialog.ShowDialog() != true) return;
+            var chosen = dialog.SelectedVideos;
             await WhileLoadingAsync(async () =>
             {
                 var template = Request(chosen[0].SourcePath, chosen[0]);
