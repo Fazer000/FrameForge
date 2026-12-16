@@ -18,6 +18,7 @@ public sealed class QueueJob : INotifyPropertyChanged
             Changed();
             Changed(nameof(Name));
             Changed(nameof(Profile));
+            Changed(nameof(Algorithm));
             Changed(nameof(Target));
             Changed(nameof(EncodingQuality));
             Changed(nameof(Range));
@@ -46,6 +47,9 @@ public sealed class QueueJob : INotifyPropertyChanged
     public string Error { get; set; } = "";
     public string Name => Path.GetFileName(Request.Input);
     public string Profile => Request.Profile.Name;
+    /// <summary>Возвращает короткое название алгоритма задания.</summary>
+    [JsonIgnore]
+    public string Algorithm => Request.Profile.ShortName;
     public string Target => $"{Request.TargetWidth}×{Request.TargetHeight}";
     [JsonIgnore]
     public string EncodingQuality => $"CRF {Request.EncodingCrf}";

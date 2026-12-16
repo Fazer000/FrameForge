@@ -231,6 +231,28 @@ public sealed class QueueTests : IDisposable
         Assert.Throws<InvalidDataException>(() => store.Load());
     }
 
+    /// <summary>Проверяет короткое название алгоритма и уведомление при его изменении.</summary>
+    [Fact]
+    public void ExposesShortAlgorithmNameAndNotifiesOnRequestChange()
+    {
+        Assert.Equal("Real-CUGAN", ProcessingProfile.All[0].ShortName);
+        Assert.Equal("Real-CUGAN + шумоподавление", ProcessingProfile.All[1].ShortName);
+        Assert.Equal("Real-ESRGAN Video v3", ProcessingProfile.All[2].ShortName);
+        Assert.Equal("Real-ESRGAN Plus", ProcessingProfile.All[3].ShortName);
+        Assert.Equal("Real-CUGAN Pro", ProcessingProfile.All[4].ShortName);
+        Assert.Equal("CustomModel", new ProcessingProfile("CustomModel", "realcugan", "models-se", 0).ShortName);
+
+        var job = NewJob("episode.mkv");
+        var changed = new List<string?>();
+        job.PropertyChanged += (_, args) => changed.Add(args.PropertyName);
+
+        Assert.Equal("Real-CUGAN", job.Algorithm);
+        job.Request = job.Request with { Profile = ProcessingProfile.All[4] };
+
+        Assert.Equal("Real-CUGAN Pro", job.Algorithm);
+        Assert.Contains(nameof(QueueJob.Algorithm), changed);
+    }
+
     /// <summary>Создаёт задание с заданным источником.</summary>
     private static QueueJob NewJob(string input, LibraryVideo? library = null) => new()
     {
