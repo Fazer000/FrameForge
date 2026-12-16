@@ -25,8 +25,10 @@ public partial class LibraryPickerWindow : Window
         UpdateEmptyState();
     }
 
+    /// <summary>Устанавливает фокус в строку поиска при открытии окна.</summary>
     private void OnLoaded(object sender, RoutedEventArgs e) => SearchBox.Focus();
 
+    /// <summary>Обновляет фильтрацию списка при изменении текста поиска.</summary>
     private void SearchChanged(object sender, TextChangedEventArgs e)
     {
         var hasText = !string.IsNullOrEmpty(SearchBox.Text);
@@ -37,6 +39,7 @@ public partial class LibraryPickerWindow : Window
         AddButton.IsEnabled = EpisodesList.SelectedItems.Count > 0;
     }
 
+    /// <summary>Очищает поиск или закрывает окно по клавише Escape.</summary>
     private void SearchKeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key != Key.Escape)
@@ -54,15 +57,18 @@ public partial class LibraryPickerWindow : Window
         }
     }
 
+    /// <summary>Очищает строку поиска и возвращает в неё фокус.</summary>
     private void ClearSearch(object sender, RoutedEventArgs e)
     {
         SearchBox.Clear();
         SearchBox.Focus();
     }
 
+    /// <summary>Обновляет доступность кнопки добавления по текущему выделению.</summary>
     private void SelectionChanged(object sender, SelectionChangedEventArgs e) =>
         AddButton.IsEnabled = EpisodesList.SelectedItems.Count > 0;
 
+    /// <summary>Подтверждает выбор выделенных серий.</summary>
     private void ConfirmSelection(object sender, RoutedEventArgs e)
     {
         var chosen = EpisodesList.SelectedItems.Cast<LibraryVideo>().ToList();
@@ -73,6 +79,7 @@ public partial class LibraryPickerWindow : Window
         DialogResult = true;
     }
 
+    /// <summary>Показывает или скрывает заглушку при пустом результате фильтрации.</summary>
     private void UpdateEmptyState() =>
         EmptyStateText.Visibility = episodesView.IsEmpty ? Visibility.Visible : Visibility.Collapsed;
 }

@@ -63,6 +63,7 @@ public static class UpdateVersion
         return CheckCooldown - elapsed;
     }
 
+    /// <summary>Приводит версию к четырём неотрицательным компонентам.</summary>
     private static Version Normalize(Version version) =>
         new(version.Major, version.Minor, Math.Max(0, version.Build), Math.Max(0, version.Revision));
 }

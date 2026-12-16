@@ -182,17 +182,21 @@ public sealed class GitHubUpdateService
         return new ReleaseInfo(version, tag!, name, body, htmlUrl!, installerUrl, installerName, installerSize, publishedAt);
     }
 
+    /// <summary>Проверяет, что строка является абсолютным HTTPS-адресом.</summary>
     private static bool IsHttpsUrl(string? url) =>
         Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps;
 
+    /// <summary>Читает строковое свойство JSON-объекта.</summary>
     private static string? GetString(JsonElement element, string property) =>
         element.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.String
             ? value.GetString()
             : null;
 
+    /// <summary>Читает логическое свойство JSON-объекта.</summary>
     private static bool GetBoolean(JsonElement element, string property) =>
         element.TryGetProperty(property, out var value) && value.ValueKind is JsonValueKind.True or JsonValueKind.False && value.GetBoolean();
 
+    /// <summary>Удаляет временный файл при его наличии, игнорируя ошибки ввода-вывода.</summary>
     private static void TryDeleteFile(string path)
     {
         try { if (File.Exists(path)) File.Delete(path); }

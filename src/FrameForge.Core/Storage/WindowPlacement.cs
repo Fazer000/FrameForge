@@ -56,6 +56,7 @@ public static class WindowPlacementResolver
         return new WindowPlacement(left, top, width, height, saved.IsMaximized);
     }
 
+    /// <summary>Проверяет корректность координат и размеров окна.</summary>
     private static bool IsValid(WindowPlacement placement) =>
         double.IsFinite(placement.Left) &&
         double.IsFinite(placement.Top) &&
@@ -64,6 +65,7 @@ public static class WindowPlacementResolver
         placement.Width > 0 &&
         placement.Height > 0;
 
+    /// <summary>Выбирает монитор с наибольшей площадью пересечения или основной экран.</summary>
     private static ScreenRect SelectScreen(WindowPlacement saved, IReadOnlyList<ScreenRect> workAreas)
     {
         var savedRight = saved.Left + saved.Width;

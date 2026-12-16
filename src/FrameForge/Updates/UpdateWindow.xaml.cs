@@ -139,6 +139,7 @@ public partial class UpdateWindow : Window
         downloadCancellation?.Cancel();
     }
 
+    /// <summary>Возвращает элементы окна в исходное состояние после отмены или сбоя загрузки.</summary>
     private void ResetDownloadState()
     {
         downloadCancellation?.Dispose();
@@ -150,6 +151,7 @@ public partial class UpdateWindow : Window
         CloseButton.Content = "Позже";
     }
 
+    /// <summary>Форматирует объём данных в мегабайтах.</summary>
     private static string FormatMegabytes(long bytes) =>
         (bytes / (1024.0 * 1024.0)).ToString("F1", CultureInfo.GetCultureInfo("ru-RU"));
 }

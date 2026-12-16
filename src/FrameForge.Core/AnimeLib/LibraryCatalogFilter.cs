@@ -39,6 +39,7 @@ public static class LibraryCatalogFilter
         return result;
     }
 
+    /// <summary>Приводит буквы ё и Ё к е и Е для устойчивого поиска.</summary>
     private static string Normalize(string text) =>
         text.Replace('ё', 'е').Replace('Ё', 'Е');
 }

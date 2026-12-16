@@ -180,9 +180,11 @@ public static partial class CleanupService
         return $"{(bytes / (1024.0 * 1024.0 * 1024.0)).ToString("F2", culture)} ГБ";
     }
 
+    /// <summary>Возвращает путь к папке рабочих заданий AnimeLib.</summary>
     private static string? GetAnimeLibJobsRoot(string? libraryRoot) =>
         string.IsNullOrWhiteSpace(libraryRoot) ? null : Path.Combine(libraryRoot, ".frameforge", "jobs");
 
+    /// <summary>Рекурсивно удаляет каталог и его содержимое без перехода по ссылкам.</summary>
     private static void DeleteDirectoryRecursive(string directory, DeletionState state)
     {
         if (IsReparsePoint(directory))
@@ -205,6 +207,7 @@ public static partial class CleanupService
         }
     }
 
+    /// <summary>Удаляет каталог, если в нём не осталось файлов и подпапок.</summary>
     private static void TryDeleteIfEmpty(string directory, DeletionState state)
     {
         try
@@ -218,6 +221,7 @@ public static partial class CleanupService
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
     }
 
+    /// <summary>Удаляет один файл и учитывает освобождённый объём.</summary>
     private static void DeleteFile(string path, DeletionState state)
     {
         var size = SafeFileLength(path);
@@ -233,10 +237,12 @@ public static partial class CleanupService
         }
     }
 
+    /// <summary>Возвращает безопасные подкаталоги, соответствующие формату папки задания.</summary>
     private static IEnumerable<string> EnumerateJobDirectories(string root) =>
         SafeEnumerateDirectories(root)
             .Where(dir => !IsReparsePoint(dir) && IsJobDirectoryName(Path.GetFileName(dir)));
 
+    /// <summary>Рекурсивно подсчитывает количество файлов и суммарный размер каталога.</summary>
     private static (int Files, long Bytes) MeasureDirectory(string directory)
     {
         if (IsReparsePoint(directory))
@@ -260,36 +266,43 @@ public static partial class CleanupService
         return (count, bytes);
     }
 
+    /// <summary>Проверяет, что каталог существует и не является перенаправлением.</summary>
     private static bool IsSafeExistingDirectory(string? path) =>
         !string.IsNullOrWhiteSpace(path) && Directory.Exists(path) && !IsReparsePoint(path);
 
+    /// <summary>Проверяет наличие атрибута ReparsePoint у пути.</summary>
     private static bool IsReparsePoint(string path)
     {
         try { return File.GetAttributes(path).HasFlag(FileAttributes.ReparsePoint); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return true; }
     }
 
+    /// <summary>Безопасно перечисляет файлы в каталоге.</summary>
     private static IEnumerable<string> SafeEnumerateFiles(string directory)
     {
         try { return Directory.EnumerateFiles(directory).ToArray(); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return []; }
     }
 
+    /// <summary>Безопасно перечисляет подкаталоги в каталоге.</summary>
     private static IEnumerable<string> SafeEnumerateDirectories(string directory)
     {
         try { return Directory.EnumerateDirectories(directory).ToArray(); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return []; }
     }
 
+    /// <summary>Безопасно возвращает размер файла в байтах.</summary>
     private static long SafeFileLength(string path)
     {
         try { return new FileInfo(path).Length; }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return 0; }
     }
 
+    /// <summary>Регулярное выражение имени папки задания.</summary>
     [GeneratedRegex(@"^\d{8}-\d{6}-[0-9a-fA-F]{8}$", RegexOptions.CultureInvariant)]
     private static partial Regex JobDirectoryPattern();
 
+    /// <summary>Накапливает статистику и ошибки в процессе удаления.</summary>
     private sealed class DeletionState
     {
         public int DeletedFiles;
@@ -297,6 +310,7 @@ public static partial class CleanupService
         public long FreedBytes;
         public List<string> Errors { get; } = [];
 
+        /// <summary>Формирует итоговый отчёт очистки.</summary>
         public CleanupExecutionResult ToResult() =>
             new(DeletedFiles, DeletedDirectories, FreedBytes, Errors);
     }

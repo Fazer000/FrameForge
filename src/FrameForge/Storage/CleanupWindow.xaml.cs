@@ -15,6 +15,7 @@ public partial class CleanupWindow : Window
     /// <summary>Возвращает итог выполненной очистки.</summary>
     public CleanupExecutionResult? Result { get; private set; }
 
+    /// <summary>Инициализирует диалог очистки в выбранном режиме.</summary>
     private CleanupWindow(bool isAnimeLibMode, string targetRoot)
     {
         InitializeComponent();
@@ -48,6 +49,7 @@ public partial class CleanupWindow : Window
     /// <summary>Создаёт диалог очистки для рабочих файлов библиотеки AnimeLib.</summary>
     public static CleanupWindow ForAnimeLib(string libraryRoot) => new(true, libraryRoot);
 
+    /// <summary>Запускает фоновый подсчёт объёма файлов при открытии окна.</summary>
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
         busy = true;
@@ -76,6 +78,7 @@ public partial class CleanupWindow : Window
         }
     }
 
+    /// <summary>Заполняет размеры и доступность флажков по результатам сканирования.</summary>
     private void PopulateSummary()
     {
         PrimarySizeText.Text = CleanupService.FormatSize(primarySummary.TotalBytes);
@@ -90,8 +93,10 @@ public partial class CleanupWindow : Window
         }
     }
 
+    /// <summary>Пересчитывает итоговый объём при изменении выбора.</summary>
     private void OptionChanged(object sender, RoutedEventArgs e) => UpdateTotal();
 
+    /// <summary>Обновляет текст освобождаемого объёма и доступность кнопки очистки.</summary>
     private void UpdateTotal()
     {
         long bytes = 0;
@@ -114,6 +119,7 @@ public partial class CleanupWindow : Window
         CleanButton.IsEnabled = !busy && hasItems;
     }
 
+    /// <summary>Выполняет удаление выбранных категорий файлов.</summary>
     private async void ExecuteCleanup(object sender, RoutedEventArgs e)
     {
         if (busy) return;

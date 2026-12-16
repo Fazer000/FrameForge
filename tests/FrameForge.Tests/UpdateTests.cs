@@ -266,14 +266,18 @@ public sealed class UpdateTests : IDisposable
             Directory.Delete(directory, recursive: true);
     }
 
+    /// <summary>Подменяет HTTP-ответы в модульных тестах.</summary>
     private sealed class StubHandler(Func<HttpRequestMessage, HttpResponseMessage> responder) : HttpMessageHandler
     {
+        /// <summary>Возвращает подготовленный ответ для входящего запроса.</summary>
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
             Task.FromResult(responder(request));
     }
 
+    /// <summary>Синхронно передаёт уведомления о прогрессе загрузки в тестах.</summary>
     private sealed class SyncProgress(Action<DownloadProgress> callback) : IProgress<DownloadProgress>
     {
+        /// <summary>Передаёт очередное значение прогресса.</summary>
         public void Report(DownloadProgress value) => callback(value);
     }
 }

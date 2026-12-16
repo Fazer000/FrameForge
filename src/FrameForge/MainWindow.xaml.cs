@@ -488,6 +488,7 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>Показывает индикатор активной проверки обновлений.</summary>
     private void ShowUpdateChecking()
     {
         CheckUpdateButton.Visibility = Visibility.Visible;
@@ -499,6 +500,7 @@ public partial class MainWindow : Window
             new DoubleAnimation(0, 360, TimeSpan.FromMilliseconds(900)) { RepeatBehavior = RepeatBehavior.Forever });
     }
 
+    /// <summary>Останавливает вращение иконки проверки обновлений.</summary>
     private void StopUpdateSpin()
     {
         CheckUpdateSpin.BeginAnimation(System.Windows.Media.RotateTransform.AngleProperty, null);
@@ -506,6 +508,7 @@ public partial class MainWindow : Window
         CheckUpdateButton.IsEnabled = true;
     }
 
+    /// <summary>Отображает кнопку перехода к доступному обновлению.</summary>
     private void ShowUpdateAvailable(ReleaseInfo release)
     {
         CheckUpdateButton.Visibility = Visibility.Collapsed;
@@ -515,6 +518,7 @@ public partial class MainWindow : Window
         UpdateAvailableButton.Visibility = Visibility.Visible;
     }
 
+    /// <summary>Заменяет кнопку проверки на значок актуальной версии.</summary>
     private void ShowUpToDate()
     {
         CheckUpdateButton.Visibility = Visibility.Collapsed;
@@ -523,6 +527,7 @@ public partial class MainWindow : Window
         UpToDateIcon.Visibility = Visibility.Visible;
     }
 
+    /// <summary>Показывает кнопку ручной проверки обновлений.</summary>
     private void ShowCheckUpdateButton(bool hasError)
     {
         UpToDateIcon.Visibility = Visibility.Collapsed;
@@ -531,6 +536,7 @@ public partial class MainWindow : Window
         UpdateErrorIcon.Visibility = hasError ? Visibility.Visible : Visibility.Collapsed;
     }
 
+    /// <summary>Запускает таймер возврата кнопки проверки через 6 часов.</summary>
     private void ArmUpdateCooldownTimer()
     {
         updateCooldownTimer.Stop();
@@ -545,6 +551,7 @@ public partial class MainWindow : Window
         updateCooldownTimer.Start();
     }
 
+    /// <summary>Возвращает кнопку проверки после окончания шестичасовой паузы.</summary>
     private void OnUpdateCooldownElapsed()
     {
         updateCooldownTimer.Stop();

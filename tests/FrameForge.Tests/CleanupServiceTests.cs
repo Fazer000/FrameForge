@@ -39,15 +39,12 @@ public sealed class CleanupServiceTests : IDisposable
         var output = CleanupService.ScanOutput(outputRoot);
         var animeLib = CleanupService.ScanAnimeLibWork(libraryRoot);
 
-        // Временные: model-output.mkv (400) + незавершённая папка (250) = 650.
         Assert.Equal(3, output.Temporary.ItemCount);
         Assert.Equal(650, output.Temporary.TotalBytes);
 
-        // Готовые: enhanced.mkv (1000) + processing.log (50) = 1050. Посторонняя UserFolder (999) не учитывается.
         Assert.Equal(2, output.Completed.ItemCount);
         Assert.Equal(1050, output.Completed.TotalBytes);
 
-        // Рабочие AnimeLib: processing.log (100) + publish.mp4 (200) = 300. Маркеры в корне .frameforge не учитываются.
         Assert.Equal(2, animeLib.ItemCount);
         Assert.Equal(300, animeLib.TotalBytes);
     }
@@ -139,6 +136,7 @@ public sealed class CleanupServiceTests : IDisposable
             Directory.Delete(directory, recursive: true);
     }
 
+    /// <summary>Создаёт тестовую структуру каталогов результатов, AnimeLib и кэша.</summary>
     private (string OutputRoot, string LibraryRoot, string CacheRoot) CreateFixture()
     {
         var outputRoot = Path.Combine(directory, "output");
@@ -165,6 +163,7 @@ public sealed class CleanupServiceTests : IDisposable
         return (outputRoot, libraryRoot, cacheRoot);
     }
 
+    /// <summary>Создаёт файл заданного размера с родительским каталогом.</summary>
     private static void WriteBytes(string path, int length)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
