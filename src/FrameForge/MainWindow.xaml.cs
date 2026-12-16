@@ -351,18 +351,59 @@ public partial class MainWindow : Window
     }
     /// <summary>Выбирает папку результатов.</summary>
     private void ChooseOutput(object s, RoutedEventArgs e) { var d = new OpenFolderDialog(); if (d.ShowDialog() == true) OutputPath.Text = d.FolderName; }
+    /// <summary>Открывает диалог очистки папки результатов обработки.</summary>
+    private void OpenOutputCleanup(object s, RoutedEventArgs e)
+    {
+        if (cancellation != null)
+        {
+            MessageBox.Show(this, "Дождитесь завершения или остановите очередь обработки перед очисткой.", "Очистка папки результатов");
+            return;
+        }
+
+        var dialog = CleanupWindow.ForOutput(OutputPath.Text);
+        dialog.Owner = this;
+        if (dialog.ShowDialog() != true || dialog.Result is not { } result)
+            return;
+
+        ReportCleanupResult("Очистка папки результатов", result);
+    }
     /// <summary>Выбирает папку библиотеки.</summary>
     private void ChooseLibrary(object s, RoutedEventArgs e) { var d = new OpenFolderDialog(); if (d.ShowDialog() == true) LibraryPath.Text = d.FolderName; }
+    /// <summary>Открывает диалог очистки рабочих файлов заданий AnimeLib.</summary>
+    private void OpenLibraryCleanup(object s, RoutedEventArgs e)
+    {
+        if (cancellation != null)
+        {
+            MessageBox.Show(this, "Дождитесь завершения или остановите очередь обработки перед очисткой.", "Очистка библиотеки AnimeLib");
+            return;
+        }
+
+        var dialog = CleanupWindow.ForAnimeLib(LibraryPath.Text);
+        dialog.Owner = this;
+        if (dialog.ShowDialog() != true || dialog.Result is not { } result)
+            return;
+
+        ReportCleanupResult("Очистка библиотеки AnimeLib", result);
+    }
+    /// <summary>Записывает итог очистки в журнал и показывает ошибки при наличии.</summary>
+    private void ReportCleanupResult(string title, CleanupExecutionResult result)
+    {
+        Log($"{title}: удалено файлов {result.DeletedFiles}, освобождено {CleanupService.FormatSize(result.FreedBytes)}.");
+        if (result.Errors.Count > 0)
+            MessageBox.Show(this, "Некоторые файлы не удалось удалить:\n" + string.Join("\n", result.Errors.Take(5)), title);
+    }
     /// <summary>Запрашивает остановку очереди.</summary>
     private void Cancel(object s, RoutedEventArgs e) { cancellation?.Cancel(); CancelButton.IsEnabled = false; }
     /// <summary>Добавляет строку в журнал окна.</summary>
     private void Log(string line) => Dispatcher.InvokeAsync(() => { if (LogBox.Text.Length > 100_000) LogBox.Text = LogBox.Text[^50_000..]; LogBox.AppendText(line + Environment.NewLine); LogBox.ScrollToEnd(); });
     /// <summary>Открывает папку результатов.</summary>
     private void OpenResults(object s, RoutedEventArgs e) { try { var path = JobsGrid.SelectedItem is QueueJob { ResultPath.Length: > 0 } job ? job.ResultPath : OutputPath.Text; Directory.CreateDirectory(path); Process.Start(new ProcessStartInfo("explorer.exe") { ArgumentList = { path }, UseShellExecute = true }); } catch (Exception ex) { MessageBox.Show(ex.Message); } }
-    /// <summary>Запускает фоновую проверку обновлений после открытия окна.</summary>
+    /// <summary>Очищает старый кэш обновлений и запускает фоновую проверку обновлений.</summary>
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
         if (!ready) return;
+        var updateCacheRoot = Path.Combine(Path.GetTempPath(), "FrameForge", "Updates");
+        await Task.Run(() => CleanupService.CleanUpdateCache(updateCacheRoot));
         await CheckForUpdatesAsync(isManual: false);
     }
 
